@@ -10,14 +10,14 @@ A lightweight bunny hop plugin for Paper servers that preserves and amplifies pl
 ## Features
 
 - Smooth momentum accumulation on consecutive jumps
-- Configurable speed boost and speed cap
+- Configurable speed boost, speed cap and ground grace period
 - Permission-based access control
-- Momentum resets on water contact or standing still for too long
+- Momentum resets in water/lava, while flying, gliding or riding a vehicle, or after standing on the ground for too long
 - No external dependencies
 
 ## Requirements
 
-- Paper 1.21+
+- Paper 1.21+ (uses the Paper-only `PlayerJumpEvent`)
 - Java 21+
 
 ## Installation
@@ -27,21 +27,36 @@ A lightweight bunny hop plugin for Paper servers that preserves and amplifies pl
 3. Restart the server
 4. Configure `plugins/BhopPlugin/config.yml` to your liking
 
+### Building from source
+
+```bash
+mvn clean package
+```
+
+The plugin jar is written to `target/BhopPlugin-1.1.0.jar`.
+
 ## Configuration
 
 ```yaml
 bhop:
-  # Multiplier applied to the player's speed on each jump.
+  # Multiplier applied to the player's horizontal speed on each jump.
   # Higher values = faster acceleration. Recommended: 1.1 - 1.5
   speed-boost: 1.28
 
   # Maximum horizontal speed a player can reach (in blocks/tick).
-  # Vanilla sprint speed is roughly 0.28. Default cap is ~4.5x that.
+  # Vanilla sprint speed is roughly 0.28. Default cap is ~16x that.
   max-speed: 4.5
+
+  # How long (in milliseconds) a player may stay on the ground between jumps
+  # before their accumulated momentum is forgotten.
+  # Set to 0 to only keep momentum when jumping again in the same tick.
+  ground-grace-millis: 500
 
   # Enable debug logging in console (for development only).
   debug: false
 ```
+
+Invalid values (for example a `speed-boost` below `1.0` or a negative grace period) are logged as warnings and replaced with safe defaults.
 
 ## Permissions
 
@@ -63,7 +78,12 @@ To give all players access via LuckPerms:
 
 ## How it works
 
-When a player jumps, their current stored speed is multiplied by `speed-boost` and capped at `max-speed`. This new speed is then applied to their horizontal velocity, preserving direction. Momentum is lost if the player stands on the ground for more than 500ms or enters water.
+When a player with `bhop.use` jumps, their current stored speed is multiplied by `speed-boost` and capped at `max-speed`. This new speed is applied to their horizontal velocity one tick after the jump, preserving direction and vertical velocity. The player is never slowed down if their current speed is already higher than the target.
+
+Momentum is lost when:
+
+- the player is in water or lava, flying, gliding or riding a vehicle
+- the player stays on the ground for longer than `ground-grace-millis` without jumping (default 500 ms, allowing quick consecutive hops)
 
 ## License
 

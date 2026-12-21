@@ -1,6 +1,8 @@
 package org.bhop.bhopPlugin;
 
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -12,13 +14,29 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public final class BhopPlugin extends JavaPlugin implements Listener {
 
+    private static final String PERMISSION_USE = "bhop.use";
+    private static final String PERMISSION_RELOAD = "bhop.reload";
+
+    private static final double DEFAULT_SPEED_BOOST = 1.28;
+    private static final double DEFAULT_MAX_SPEED = 4.5;
+    private static final long DEFAULT_GROUND_GRACE_MILLIS = 500L;
+
+    /** Below this horizontal speed (blocks/tick) there is no meaningful momentum to scale. */
+    private static final double MIN_HORIZONTAL_SPEED = 0.01;
+    /** Skip velocity updates that would not change the player's speed noticeably. */
+    private static final double SPEED_EPSILON = 1e-4;
+
     private double speedBoost;
     private double maxSpeed;
+    private long groundGraceMillis;
+    private boolean debug;
 
     private final Map<UUID, Double> playerSpeed = new HashMap<>();
     private final Map<UUID, Long> groundTime = new HashMap<>();
@@ -39,65 +57,126 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
     }
 
     private void loadConfigValues() {
-        speedBoost = getConfig().getDouble("bhop.speed-boost");
-        maxSpeed   = getConfig().getDouble("bhop.max-speed");
+        double configuredBoost = getConfig().getDouble("bhop.speed-boost", DEFAULT_SPEED_BOOST);
+        if (Double.isFinite(configuredBoost) && configuredBoost >= 1.0) {
+            speedBoost = configuredBoost;
+        } else {
+            getLogger().warning("bhop.speed-boost must be >= 1.0; using default " + DEFAULT_SPEED_BOOST);
+            speedBoost = DEFAULT_SPEED_BOOST;
+        }
+
+        double configuredMax = getConfig().getDouble("bhop.max-speed", DEFAULT_MAX_SPEED);
+        if (Double.isFinite(configuredMax) && configuredMax > 0.0) {
+            maxSpeed = configuredMax;
+        } else {
+            getLogger().warning("bhop.max-speed must be > 0; using default " + DEFAULT_MAX_SPEED);
+            maxSpeed = DEFAULT_MAX_SPEED;
+        }
+
+        long configuredGrace = getConfig().getLong("bhop.ground-grace-millis", DEFAULT_GROUND_GRACE_MILLIS);
+        if (configuredGrace < 0L) {
+            getLogger().warning("bhop.ground-grace-millis must be >= 0; using 0");
+            configuredGrace = 0L;
+        }
+        groundGraceMillis = configuredGrace;
+
+        debug = getConfig().getBoolean("bhop.debug", false);
+        debug(() -> String.format(Locale.ROOT,
+                "Config loaded: speed-boost=%.3f max-speed=%.3f ground-grace-millis=%d",
+                speedBoost, maxSpeed, groundGraceMillis));
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!command.getName().equalsIgnoreCase("bhopreload")) {
+            return false;
+        }
+        if (!sender.hasPermission(PERMISSION_RELOAD)) {
+            sender.sendMessage(Component.text("You don't have permission to use this command.", NamedTextColor.RED));
+            return true;
+        }
+
         reloadConfig();
         loadConfigValues();
-        sender.sendMessage("§aBhop config reloaded!");
+        sender.sendMessage(Component.text("Bhop config reloaded!", NamedTextColor.GREEN));
         return true;
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onJump(PlayerJumpEvent event) {
         Player player = event.getPlayer();
+        if (!player.hasPermission(PERMISSION_USE) || isBoostBlocked(player)) {
+            return;
+        }
+
         UUID id = player.getUniqueId();
 
-        if (!player.hasPermission("bhop.use")) return;
+        // Keep jumping again quickly to retain momentum; standing still on the ground
+        // for longer than the grace period starts a fresh run instead.
+        Long groundedSince = groundTime.remove(id);
+        if (groundedSince != null && nowMillis() - groundedSince > groundGraceMillis) {
+            playerSpeed.remove(id);
+            debug(() -> player.getName() + ": momentum reset after standing on the ground too long");
+        }
 
-        groundTime.remove(id);
-
-        getServer().getScheduler().runTaskLater(this, () -> {
-            Vector current = player.getVelocity();
-            double horizSpeed = Math.sqrt(current.getX() * current.getX() + current.getZ() * current.getZ());
-
-            double storedSpeed = playerSpeed.getOrDefault(id, horizSpeed);
-            double newSpeed = Math.min(storedSpeed * speedBoost, maxSpeed);
-            playerSpeed.put(id, newSpeed);
-
-            if (horizSpeed > 0.01) {
-                double scale = newSpeed / horizSpeed;
-                player.setVelocity(new Vector(
-                        current.getX() * scale,
-                        current.getY(),
-                        current.getZ() * scale
-                ));
-            }
-        }, 1L);
+        // PlayerJumpEvent fires before the jump velocity is applied, so boost one tick later.
+        getServer().getScheduler().runTaskLater(this, () -> applyBoost(player, id), 1L);
     }
 
-    @EventHandler
+    private void applyBoost(Player player, UUID id) {
+        if (!player.isOnline() || !player.hasPermission(PERMISSION_USE) || isBoostBlocked(player)) {
+            return;
+        }
+
+        Vector velocity = player.getVelocity();
+        double horizontal = Math.sqrt(velocity.getX() * velocity.getX() + velocity.getZ() * velocity.getZ());
+        if (horizontal < MIN_HORIZONTAL_SPEED) {
+            return;
+        }
+
+        double stored = playerSpeed.getOrDefault(id, horizontal);
+        double accelerated = Math.min(stored * speedBoost, maxSpeed);
+        // Never slow the player down if they are already moving faster than the boosted value.
+        double target = Math.max(accelerated, Math.min(horizontal, maxSpeed));
+        playerSpeed.put(id, target);
+
+        if (target <= horizontal + SPEED_EPSILON) {
+            return;
+        }
+
+        double scale = target / horizontal;
+        player.setVelocity(new Vector(
+                velocity.getX() * scale,
+                velocity.getY(),
+                velocity.getZ() * scale
+        ));
+        debug(() -> String.format(Locale.ROOT, "%s: horizontal speed %.3f -> %.3f blocks/tick",
+                player.getName(), horizontal, target));
+    }
+
+    // Player#isOnGround() is client-reported and deprecated, but it is still the most accurate
+    // ground-contact signal available for this client-predicted movement mechanic.
+    @SuppressWarnings("deprecation")
+    @EventHandler(ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
         Player player = event.getPlayer();
         UUID id = player.getUniqueId();
 
-        if (player.isInWater()) {
-            playerSpeed.remove(id);
-            groundTime.remove(id);
+        // Fast path: players without stored momentum cost almost nothing.
+        if (!playerSpeed.containsKey(id)) {
             return;
         }
 
-        if (!playerSpeed.containsKey(id)) return;
+        if (!player.hasPermission(PERMISSION_USE) || isBoostBlocked(player)) {
+            reset(id, player.getName() + ": momentum cleared");
+            return;
+        }
 
         if (player.isOnGround()) {
-            groundTime.putIfAbsent(id, System.currentTimeMillis());
-            long timeOnGround = System.currentTimeMillis() - groundTime.getOrDefault(id, System.currentTimeMillis());
-            if (timeOnGround > 500) {
-                playerSpeed.remove(id);
-                groundTime.remove(id);
+            long now = nowMillis();
+            long groundedSince = groundTime.computeIfAbsent(id, key -> now);
+            if (now - groundedSince > groundGraceMillis) {
+                reset(id, player.getName() + ": momentum reset after standing on the ground too long");
             }
         } else {
             groundTime.remove(id);
@@ -109,5 +188,31 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         playerSpeed.remove(id);
         groundTime.remove(id);
+    }
+
+    private static boolean isBoostBlocked(Player player) {
+        return player.isInWater()
+                || player.isInLava()
+                || player.isFlying()
+                || player.isGliding()
+                || player.isInsideVehicle();
+    }
+
+    private static long nowMillis() {
+        return System.nanoTime() / 1_000_000L;
+    }
+
+    private void reset(UUID id, String debugReason) {
+        boolean hadMomentum = playerSpeed.remove(id) != null;
+        groundTime.remove(id);
+        if (hadMomentum) {
+            debug(() -> debugReason);
+        }
+    }
+
+    private void debug(Supplier<String> message) {
+        if (debug) {
+            getLogger().info(message);
+        }
     }
 }

@@ -1,7 +1,10 @@
 name: BhopPlugin
-version: 1.0
+version: '${project.version}'
 main: org.bhop.bhopPlugin.BhopPlugin
-api-version: 1.21
+api-version: '1.21'
+author: CowJuice69
+website: https://github.com/CowJuice69/Bhop-Paper-Plugin
+description: Lightweight bunny hop plugin for Paper servers
 
 commands:
   bhopreload:
@@ -16,5 +19,3 @@ permissions:
   bhop.reload:
     description: Allows reloading the bhop config
     default: op
-
-
