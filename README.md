@@ -1,41 +1,63 @@
-![Downloads](https://img.shields.io/github/downloads/CowJuice69/Bhop-Paper-Plugin/total?label=downloads)
-![Stars](https://img.shields.io/github/stars/CowJuice69/Bhop-Paper-Plugin?label=stars)
-![Issues](https://img.shields.io/github/issues/CowJuice69/Bhop-Paper-Plugin?label=issues)
-![License](https://img.shields.io/github/license/CowJuice69/Bhop-Paper-Plugin?label=license)
+<div align="center">
 
-# BhopPlugin
+# 🐇 BhopPlugin
 
-A lightweight bunny hop plugin for Paper servers that preserves and amplifies player momentum across jumps.
+### Smooth, momentum-based bunny hopping for Paper servers — lightweight, fair and easy to tune.
 
-## Features
+[![Release](https://img.shields.io/github/v/release/CowJuice69/Bhop-Paper-Plugin?style=for-the-badge&label=release)](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases)
+[![Paper 1.21+](https://img.shields.io/badge/Paper-1.21%2B-30b96b?style=for-the-badge)](https://papermc.io)
+[![Java 21+](https://img.shields.io/badge/Java-21%2B-e86f2a?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3b82f6?style=for-the-badge)](LICENSE)
 
-- Smooth momentum accumulation on consecutive jumps
-- Configurable speed boost, speed cap and ground grace period
-- Permission-based access control
-- Momentum resets in water/lava, while flying, gliding or riding a vehicle, or after standing on the ground for too long
-- No external dependencies
+[**⬇️ Download latest release**](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases) · [**🐛 Report an issue**](https://github.com/CowJuice69/Bhop-Paper-Plugin/issues) · [**☕ Support on Ko-fi**](https://ko-fi.com/cowjuice69)
 
-## Requirements
+</div>
 
-- Paper 1.21+ (uses the Paper-only `PlayerJumpEvent`)
-- Java 21+
+---
 
-## Installation
+**BhopPlugin** is a small, dependency-free Paper plugin that rewards well-timed jumps with extra speed. Each hop builds on your current momentum up to a configurable cap, so bunny hopping feels fluid without turning players into rockets.
 
-1. Download the latest `.jar` from the releases page
-2. Drop it into your server's `plugins/` folder
-3. Restart the server
-4. Configure `plugins/BhopPlugin/config.yml` to your liking
+No database, no bloat, one command, a handful of settings.
 
-### Building from source
+## ✨ Why use it
 
-```bash
-mvn clean package
-```
+- **Feels like classic bhop** — momentum builds on consecutive jumps and carries across the ground for a short grace period.
+- **Easy to balance** — tune the speed boost, maximum speed and ground grace in one small config file.
+- **Fair by design** — players are never slowed down when they are already faster than the boosted speed.
+- **Safe in every situation** — momentum is cleared in water/lava, while flying, gliding, riding a vehicle or standing still too long.
+- **Permission-based** — bhop is opt-in via `bhop.use` (nobody gets it by default).
+- **Zero dependencies** — just drop the jar into a Paper 1.21+ server.
 
-The plugin jar is written to `target/BhopPlugin-1.1.0.jar`.
+## 🚀 Quick start
 
-## Configuration
+1. **Download** [`BhopPlugin-1.1.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases/latest) from the Releases page.
+2. **Drop it** into your server's `plugins/` folder and restart the server.
+3. **Give permission** to the players (or rank) that should be allowed to bhop:
+
+   ```text
+   /lp group default permission set bhop.use true
+   ```
+
+   With LuckPerms, that is the whole setup. Without LuckPerms, grant `bhop.use` through your permissions plugin.
+
+4. *(Optional)* Edit `plugins/BhopPlugin/config.yml` and run `/bhopreload` to apply changes without restarting.
+
+> **Upgrading from 1.0.0?** Replace the old jar and restart. Your config is kept; the new `ground-grace-millis` option falls back to `500` ms until you add it to your config.
+
+## 🎮 Commands & permissions
+
+| Command | What it does | Permission | Default |
+|---|---|---|---|
+| `/bhopreload` | Reloads `config.yml` without restarting the server | `bhop.reload` | OP |
+
+| Permission | What it allows | Default |
+|---|---|---|
+| `bhop.use` | Lets a player build momentum while bunny hopping | `false` |
+| `bhop.reload` | Lets a player run `/bhopreload` | `op` |
+
+## ⚙️ Configuration
+
+The default `config.yml`:
 
 ```yaml
 bhop:
@@ -56,37 +78,73 @@ bhop:
   debug: false
 ```
 
-Invalid values (for example a `speed-boost` below `1.0` or a negative grace period) are logged as warnings and replaced with safe defaults.
-
-## Permissions
-
-| Permission | Description | Default |
+| Option | Default | What it does |
 |---|---|---|
-| `bhop.use` | Allows the player to use bhop | `false` |
-| `bhop.reload` | Allows reloading the config | `op` |
+| `speed-boost` | `1.28` | How much speed is added on each jump. Try `1.1`–`1.5`; `1.0` means no boost. |
+| `max-speed` | `4.5` | Hard ceiling for horizontal speed (blocks/tick). Lower it to keep bhop subtle. |
+| `ground-grace-millis` | `500` | How long players can touch the ground between hops and keep momentum. `0` = same-tick jumps only. |
+| `debug` | `false` | Logs boost/reset events to the console — handy while tuning. |
 
-To give all players access via LuckPerms:
+Invalid values (for example a `speed-boost` below `1.0` or a negative grace period) are logged as warnings and replaced with safe defaults, so a typo will not break the plugin.
+
+## 🧠 How it works
+
+When a player with `bhop.use` jumps, their stored horizontal speed is multiplied by `speed-boost` and capped at `max-speed`. The new speed is applied one tick after the jump, keeping the player's direction and vertical velocity. If the player is already moving faster than the target speed, they are **not** slowed down.
+
+Momentum is lost when the player:
+
+- is in water or lava, is flying, gliding or riding a vehicle;
+- stays on the ground longer than `ground-grace-millis` without jumping (500 ms by default — enough for quick consecutive hops).
+
+The plugin uses Paper's `PlayerJumpEvent`, so it only loads on **Paper 1.21+** (not Spigot or Bukkit).
+
+## 📋 Requirements
+
+- **Paper 1.21+** (or a fork that keeps the Paper API, such as Purpur)
+- **Java 21+**
+
+## 📦 Installation
+
+1. Download the latest `.jar` from the [Releases](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases) page.
+2. Place it in your server's `plugins/` folder.
+3. Restart the server.
+4. Edit `plugins/BhopPlugin/config.yml` if you want to tune it.
+
+### Building from source
+
+```bash
+mvn clean package
 ```
-/lp group default permission set bhop.use true
-```
 
-## Commands
+The jar is written to `target/BhopPlugin-1.1.0.jar`. Requires JDK 21 and Maven.
 
-| Command | Description | Permission |
-|---|---|---|
-| `/bhopreload` | Reloads the plugin config | `bhop.reload` |
+## ❓ FAQ
 
-## How it works
+**Do I need to give `bhop.use` to everyone?** Yes — it is `false` by default, so players cannot bhop until you grant it or change the default in `plugin.yml` / your permissions plugin.
 
-When a player with `bhop.use` jumps, their current stored speed is multiplied by `speed-boost` and capped at `max-speed`. This new speed is applied to their horizontal velocity one tick after the jump, preserving direction and vertical velocity. The player is never slowed down if their current speed is already higher than the target.
+**Does bhop work on Spigot or Fabric?** No. It relies on Paper's `PlayerJumpEvent`; use Paper (or a Paper-compatible fork) 1.21+.
 
-Momentum is lost when:
+**Can players lose speed because of the plugin?** No. Momentum is only ever kept or added; the plugin never slows a player below their current speed.
 
-- the player is in water or lava, flying, gliding or riding a vehicle
-- the player stays on the ground for longer than `ground-grace-millis` without jumping (default 500 ms, allowing quick consecutive hops)
+**What happens in water, while flying or riding a vehicle?** Momentum is reset, so bhop cannot be abused in those situations.
 
-## License
+**Can I change the settings without restarting?** Yes — edit the config and run `/bhopreload`.
 
-MIT
+## 🛠️ Troubleshooting
+
+- **Players cannot bhop** → check that they have the `bhop.use` permission (it is off by default) and that the server is running Paper 1.21+.
+- **`/bhopreload` says no permission** → the sender needs `bhop.reload` (OP by default).
+- **The boost feels too strong/weak** → adjust `speed-boost` between `1.1` and `1.5`, or lower `max-speed`.
+- **Settings did not apply** → make sure you ran `/bhopreload`, and check the console for warnings about invalid values.
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE).
+
+<div align="center">
+
+If BhopPlugin is useful on your server, you can support development on Ko-fi:
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/cowjuice69)
+
+</div>
