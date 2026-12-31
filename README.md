@@ -30,7 +30,7 @@ No database, no bloat, one command, a handful of settings.
 
 ## 🚀 Quick start
 
-1. **Download** [`BhopPlugin-1.2.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases/latest) from the Releases page.
+1. **Download** [`BhopPlugin-1.2.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases) from the Releases page.
 2. **Drop it** into your server's `plugins/` folder and restart the server.
 3. **Give permission** to the players (or rank) that should be allowed to bhop:
 
