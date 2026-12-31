@@ -26,7 +26,7 @@ No database, no bloat, one command, a handful of settings.
 - **Fair by design** — players are never slowed down when they are already faster than the boosted speed.
 - **Safe in every situation** — momentum is cleared in water/lava, while flying, gliding, riding a vehicle or standing still too long.
 - **Permission-based** — bhop is opt-in via `bhop.use` (nobody gets it by default).
-- **Zero dependencies** — just drop the jar into a Paper 1.21+ (or Folia) server.
+- **Zero dependencies** — just drop the jar into a Paper 1.21+ server.
 - **Optional update notice** — checks GitHub Releases asynchronously and only tells you when a newer version exists; it never downloads or installs anything.
 
 ## 🚀 Quick start
@@ -106,8 +106,8 @@ When `update-check: true` (the default, including for old config files that do n
 - **When it checks:** asynchronously on enable and then every 12 hours. `/bhopreload` applies a changed `update-check` value live (`true` starts the checks, `false` cancels them and clears any cached notice). Disabling the plugin cancels the scheduled tasks.
 - **What it reports:** one console line when a newer release is found, and one chat message on join to players who have `bhop.update` (default `op`, same naming style as `bhop.use` and `bhop.reload`). The join message never performs a network request; it only uses the cached result.
 - **Safe version selection:** drafts and unparsable tags are ignored; all valid releases, including pre-releases, are compared as semantic versions with numeric ordering (`1.10.0` > `1.9.0`, `1.2.0` > `1.2.0-beta.1`) and the highest is chosen, never just the first API item. Pre-releases are labelled `(pre-release)`. Only the strictly validated version tag is shown, and the link is built from the fixed release-page URL plus that tag; URLs and other text from the response are never used.
-- **Minimal request:** one HTTPS GET to `https://api.github.com/repos/CowJuice69/Bhop-Paper-Plugin/releases?per_page=20` using Java's built-in `HttpClient` (no new dependencies), with a 5 second timeout, a 512 KiB response cap, no redirects, the generic User-Agent `BhopPlugin-update-check` and no user or machine data. Automatic check failures are silent.
-- **Thread-safe on Paper and Folia:** the HTTP request and parsing run on the async scheduler; the console log and cached notice are updated on the global region thread, and the join message is sent on the player's region thread. `plugin.yml` declares `folia-supported: true`.
+- **Minimal request:** one HTTPS GET to `https://api.github.com/repos/CowJuice69/Bhop-Paper-Plugin/releases?per_page=20` using Java's built-in `HttpClient` (no new dependencies), with a 5 second timeout, a 512 KiB response cap, no redirects, the generic User-Agent `BhopPlugin-update-check` and no user or machine data. Automatic check failures and malformed responses are silent.
+- **Main-thread safety:** the HTTP request and parsing run on the async scheduler; the console log and cached notice are updated on the main server thread, and the join message is sent during the join event. The console line is logged only when the found version differs from the last one logged, so it is not repeated every 12 hours.
 - **Existing versions must be updated by hand once.** Releases up to 1.2.0 do not include the update check, so installing a version with this notice is a manual one-time jar replacement. After that, notices are informational only and updating remains manual.
 
 ## 🧠 How it works
@@ -124,7 +124,7 @@ The plugin uses Paper's `PlayerJumpEvent`, so it only loads on **Paper 1.21+** (
 
 ## 📋 Requirements
 
-- **Paper 1.21+** (or a fork that keeps the Paper API, such as Purpur or Folia; `plugin.yml` sets `folia-supported: true` and the scheduler usage is Folia-safe)
+- **Paper 1.21+** (or a fork that keeps the Paper API, such as Purpur)
 - **Java 21+**
 
 ## 📦 Installation
