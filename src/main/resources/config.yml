@@ -1,3 +1,8 @@
+# Check GitHub Releases for a newer version on enable and every 12 hours.
+# When a newer version exists, one console line is logged and players with
+# bhop.update are told once on join. Set to false to turn this off completely.
+update-check: true
+
 bhop:
   # Multiplier applied to the player's horizontal speed on each jump.
   # Higher values = faster acceleration. Recommended: 1.1 - 1.5

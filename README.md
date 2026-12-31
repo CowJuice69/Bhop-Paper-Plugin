@@ -26,7 +26,8 @@ No database, no bloat, one command, a handful of settings.
 - **Fair by design** — players are never slowed down when they are already faster than the boosted speed.
 - **Safe in every situation** — momentum is cleared in water/lava, while flying, gliding, riding a vehicle or standing still too long.
 - **Permission-based** — bhop is opt-in via `bhop.use` (nobody gets it by default).
-- **Zero dependencies** — just drop the jar into a Paper 1.21+ server.
+- **Zero dependencies** — just drop the jar into a Paper 1.21+ (or Folia) server.
+- **Optional update notice** — checks GitHub Releases asynchronously and only tells you when a newer version exists; it never downloads or installs anything.
 
 ## 🚀 Quick start
 
@@ -42,7 +43,9 @@ No database, no bloat, one command, a handful of settings.
 
 4. *(Optional)* Edit `plugins/BhopPlugin/config.yml` and run `/bhopreload` to apply changes without restarting.
 
-> **Upgrading from 1.1.0?** Replace `BhopPlugin-1.1.0.jar` with `BhopPlugin-1.2.0.jar` in `plugins/` and restart the server. Your config and permissions are kept; this release adds no new options.
+> **Upgrading from 1.2.0 or older?** Existing versions have no update check, so updating to a version that includes the notice must be done by hand once: replace the old jar in `plugins/` with the new one and restart the server. After that, notices are informational only — updating still means replacing the jar yourself. Old config files do not need an edit: `update-check` defaults to `true` when the key is missing.
+>
+> **Upgrading from 1.1.0?** Replace `BhopPlugin-1.1.0.jar` with `BhopPlugin-1.2.0.jar` in `plugins/` and restart the server. Your config and permissions are kept.
 >
 > **Upgrading from 1.0.0?** Replace the old jar and restart. Your config is kept; the new `ground-grace-millis` option falls back to `500` ms until you add it to your config.
 
@@ -56,12 +59,18 @@ No database, no bloat, one command, a handful of settings.
 |---|---|---|
 | `bhop.use` | Lets a player build momentum while bunny hopping | `false` |
 | `bhop.reload` | Lets a player run `/bhopreload` | `op` |
+| `bhop.update` | Tells the player once on join when a newer BhopPlugin version is available | `op` |
 
 ## ⚙️ Configuration
 
 The default `config.yml`:
 
 ```yaml
+# Check GitHub Releases for a newer version on enable and every 12 hours.
+# When a newer version exists, one console line is logged and players with
+# bhop.update are told once on join. Set to false to turn this off completely.
+update-check: true
+
 bhop:
   # Multiplier applied to the player's horizontal speed on each jump.
   # Higher values = faster acceleration. Recommended: 1.1 - 1.5
@@ -82,12 +91,24 @@ bhop:
 
 | Option | Default | What it does |
 |---|---|---|
+| `update-check` | `true` | Checks GitHub Releases for a newer version (on enable and every 12 hours), logs one console line and tells players with `bhop.update` once on join. Set to `false` to disable the check and notices completely. Old config files without this key use `true`. |
 | `speed-boost` | `1.28` | How much speed is added on each jump. Try `1.1`–`1.5`; `1.0` means no boost. |
 | `max-speed` | `4.5` | Hard ceiling for horizontal speed (blocks/tick). Lower it to keep bhop subtle. |
 | `ground-grace-millis` | `500` | How long players can touch the ground between hops and keep momentum. `0` = same-tick jumps only. |
 | `debug` | `false` | Logs boost/reset events to the console — handy while tuning. |
 
 Invalid values (for example a `speed-boost` below `1.0` or a negative grace period) are logged as warnings and replaced with safe defaults, so a typo will not break the plugin.
+
+## 🔔 Update notice
+
+When `update-check: true` (the default, including for old config files that do not contain the key), BhopPlugin only **announces** a newer version — it never downloads or installs anything.
+
+- **When it checks:** asynchronously on enable and then every 12 hours. `/bhopreload` applies a changed `update-check` value live (`true` starts the checks, `false` cancels them and clears any cached notice). Disabling the plugin cancels the scheduled tasks.
+- **What it reports:** one console line when a newer release is found, and one chat message on join to players who have `bhop.update` (default `op`, same naming style as `bhop.use` and `bhop.reload`). The join message never performs a network request; it only uses the cached result.
+- **Safe version selection:** drafts and unparsable tags are ignored; all valid releases, including pre-releases, are compared as semantic versions with numeric ordering (`1.10.0` > `1.9.0`, `1.2.0` > `1.2.0-beta.1`) and the highest is chosen, never just the first API item. Pre-releases are labelled `(pre-release)`. Only the strictly validated version tag is shown, and the link is built from the fixed release-page URL plus that tag; URLs and other text from the response are never used.
+- **Minimal request:** one HTTPS GET to `https://api.github.com/repos/CowJuice69/Bhop-Paper-Plugin/releases?per_page=20` using Java's built-in `HttpClient` (no new dependencies), with a 5 second timeout, a 512 KiB response cap, no redirects, the generic User-Agent `BhopPlugin-update-check` and no user or machine data. Automatic check failures are silent.
+- **Thread-safe on Paper and Folia:** the HTTP request and parsing run on the async scheduler; the console log and cached notice are updated on the global region thread, and the join message is sent on the player's region thread. `plugin.yml` declares `folia-supported: true`.
+- **Existing versions must be updated by hand once.** Releases up to 1.2.0 do not include the update check, so installing a version with this notice is a manual one-time jar replacement. After that, notices are informational only and updating remains manual.
 
 ## 🧠 How it works
 
@@ -103,7 +124,7 @@ The plugin uses Paper's `PlayerJumpEvent`, so it only loads on **Paper 1.21+** (
 
 ## 📋 Requirements
 
-- **Paper 1.21+** (or a fork that keeps the Paper API, such as Purpur)
+- **Paper 1.21+** (or a fork that keeps the Paper API, such as Purpur or Folia; `plugin.yml` sets `folia-supported: true` and the scheduler usage is Folia-safe)
 - **Java 21+**
 
 ## 📦 Installation

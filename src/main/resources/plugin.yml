@@ -2,6 +2,7 @@ name: BhopPlugin
 version: '${project.version}'
 main: org.bhop.bhopPlugin.BhopPlugin
 api-version: '1.21'
+folia-supported: true
 author: CowJuice69
 website: https://github.com/CowJuice69/Bhop-Paper-Plugin
 description: Lightweight bunny hop plugin for Paper servers
@@ -18,4 +19,7 @@ permissions:
     default: false
   bhop.reload:
     description: Allows reloading the bhop config
+    default: op
+  bhop.update:
+    description: Tells the player on join when a newer BhopPlugin version is available
     default: op
