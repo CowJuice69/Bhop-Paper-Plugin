@@ -30,7 +30,7 @@ No database, no bloat, one command, a handful of settings.
 
 ## 🚀 Quick start
 
-1. **Download** [`BhopPlugin-1.1.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases/latest) from the Releases page.
+1. **Download** [`BhopPlugin-1.2.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases/latest) from the Releases page.
 2. **Drop it** into your server's `plugins/` folder and restart the server.
 3. **Give permission** to the players (or rank) that should be allowed to bhop:
 
@@ -42,6 +42,8 @@ No database, no bloat, one command, a handful of settings.
 
 4. *(Optional)* Edit `plugins/BhopPlugin/config.yml` and run `/bhopreload` to apply changes without restarting.
 
+> **Upgrading from 1.1.0?** Replace `BhopPlugin-1.1.0.jar` with `BhopPlugin-1.2.0.jar` in `plugins/` and restart the server. Your config and permissions are kept; this release adds no new options.
+>
 > **Upgrading from 1.0.0?** Replace the old jar and restart. Your config is kept; the new `ground-grace-millis` option falls back to `500` ms until you add it to your config.
 
 ## 🎮 Commands & permissions
@@ -94,7 +96,8 @@ When a player with `bhop.use` jumps, their stored horizontal speed is multiplied
 Momentum is lost when the player:
 
 - is in water or lava, is flying, gliding or riding a vehicle;
-- stays on the ground longer than `ground-grace-millis` without jumping (500 ms by default — enough for quick consecutive hops).
+- stays on the ground longer than `ground-grace-millis` without jumping (500 ms by default — enough for quick consecutive hops);
+- stops moving horizontally (for example against a wall or after letting go of the movement keys).
 
 The plugin uses Paper's `PlayerJumpEvent`, so it only loads on **Paper 1.21+** (not Spigot or Bukkit).
 
@@ -116,7 +119,7 @@ The plugin uses Paper's `PlayerJumpEvent`, so it only loads on **Paper 1.21+** (
 mvn clean package
 ```
 
-The jar is written to `target/BhopPlugin-1.1.0.jar`. Requires JDK 21 and Maven.
+The jar is written to `target/BhopPlugin-1.2.0.jar`. Requires JDK 21 and Maven.
 
 ## ❓ FAQ
 

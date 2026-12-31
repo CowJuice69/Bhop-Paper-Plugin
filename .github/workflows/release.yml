@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Check tag, version and release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import xml.etree.ElementTree as ET; ns = {"m": "http://maven.apache.org/POM/4.0.0"}; print(ET.parse("pom.xml").getroot().find("m:version", ns).text.strip())')"
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "Tag ${TAG} does not match pom.xml version ${version}" >&2
+            exit 1
+          fi
+          if [ ! -f "docs/releases/${TAG}.md" ]; then
+            echo "Missing release notes: docs/releases/${TAG}.md" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_ENV"
+          echo "Tag ${TAG} matches pom.xml version ${version}; release notes found."
+      - name: Build
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Stage assets and checksums
+        run: |
+          set -euo pipefail
+          jar="target/BhopPlugin-${version}.jar"
+          unzip -p "$jar" plugin.yml | grep -qx "version: '${version}'"
+          mkdir -p dist
+          cp "$jar" dist/
+          cd dist
+          sha256sum "BhopPlugin-${version}.jar" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "${TAG}" "dist/BhopPlugin-${version}.jar" dist/SHA256SUMS.txt --title "BhopPlugin ${TAG}" --notes-file "docs/releases/${TAG}.md" --prerelease
