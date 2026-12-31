@@ -31,7 +31,7 @@ No database, no bloat, one command, a handful of settings.
 
 ## 🚀 Quick start
 
-1. **Download** [`BhopPlugin-1.2.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases) from the Releases page.
+1. **Download** [`BhopPlugin-1.3.0.jar`](https://github.com/CowJuice69/Bhop-Paper-Plugin/releases) from the Releases page.
 2. **Drop it** into your server's `plugins/` folder and restart the server.
 3. **Give permission** to the players (or rank) that should be allowed to bhop:
 
@@ -43,11 +43,9 @@ No database, no bloat, one command, a handful of settings.
 
 4. *(Optional)* Edit `plugins/BhopPlugin/config.yml` and run `/bhopreload` to apply changes without restarting.
 
-> **Upgrading from 1.2.0 or older?** Existing versions have no update check, so updating to a version that includes the notice must be done by hand once: replace the old jar in `plugins/` with the new one and restart the server. After that, notices are informational only — updating still means replacing the jar yourself. Old config files do not need an edit: `update-check` defaults to `true` when the key is missing.
+> **Upgrading from 1.2.0 or older?** Replace the old jar in `plugins/` with `BhopPlugin-1.3.0.jar` and restart the server. This manual one-time update is required to get the update notice because older versions have no update check; after that, notices are informational only and updating still means replacing the jar yourself. Your config and permissions are kept, and old config files need no edit: `update-check` defaults to `true` when the key is missing.
 >
-> **Upgrading from 1.1.0?** Replace `BhopPlugin-1.1.0.jar` with `BhopPlugin-1.2.0.jar` in `plugins/` and restart the server. Your config and permissions are kept.
->
-> **Upgrading from 1.0.0?** Replace the old jar and restart. Your config is kept; the new `ground-grace-millis` option falls back to `500` ms until you add it to your config.
+> **Upgrading from 1.1.0 or older?** The same jar replacement applies. If `ground-grace-millis` is missing from your config, it falls back to `500` ms.
 
 ## 🎮 Commands & permissions
 
@@ -101,14 +99,12 @@ Invalid values (for example a `speed-boost` below `1.0` or a negative grace peri
 
 ## 🔔 Update notice
 
-When `update-check: true` (the default, including for old config files that do not contain the key), BhopPlugin only **announces** a newer version — it never downloads or installs anything.
+With `update-check: true` (default, including for old config files missing the key), BhopPlugin only **announces** newer versions — it never downloads or installs anything.
 
-- **When it checks:** asynchronously on enable and then every 12 hours. `/bhopreload` applies a changed `update-check` value live (`true` starts the checks, `false` cancels them and clears any cached notice). Disabling the plugin cancels the scheduled tasks.
-- **What it reports:** one console line when a newer release is found, and one chat message on join to players who have `bhop.update` (default `op`, same naming style as `bhop.use` and `bhop.reload`). The join message never performs a network request; it only uses the cached result.
-- **Safe version selection:** drafts and unparsable tags are ignored; all valid releases, including pre-releases, are compared as semantic versions with numeric ordering (`1.10.0` > `1.9.0`, `1.2.0` > `1.2.0-beta.1`) and the highest is chosen, never just the first API item. Pre-releases are labelled `(pre-release)`. Only the strictly validated version tag is shown, and the link is built from the fixed release-page URL plus that tag; URLs and other text from the response are never used.
-- **Minimal request:** one HTTPS GET to `https://api.github.com/repos/CowJuice69/Bhop-Paper-Plugin/releases?per_page=20` using Java's built-in `HttpClient` (no new dependencies), with a 5 second timeout, a 512 KiB response cap, no redirects, the generic User-Agent `BhopPlugin-update-check` and no user or machine data. Automatic check failures and malformed responses are silent.
-- **Main-thread safety:** the HTTP request and parsing run on the async scheduler; the console log and cached notice are updated on the main server thread, and the join message is sent during the join event. The console line is logged only when the found version differs from the last one logged, so it is not repeated every 12 hours.
-- **Existing versions must be updated by hand once.** Releases up to 1.2.0 do not include the update check, so installing a version with this notice is a manual one-time jar replacement. After that, notices are informational only and updating remains manual.
+- **When:** one async check on enable, then every 12 hours; `/bhopreload` applies a changed `update-check`, and disabling cancels the task. Failed checks are silent and keep any notice already found.
+- **Notice:** one console line per distinct newer version, plus one join message for players with `bhop.update` (default `op`); the join message only uses the cached result.
+- **Selection:** the highest strict semantic version wins (pre-releases included and labelled `(pre-release)`; drafts and unparsable tags ignored), using one bounded HTTPS GitHub request with no redirects, a 5 second timeout and no user or machine data. Only the validated tag is shown and linked.
+- **Updating:** releases up to 1.2.0 have no update check and must be updated by hand once; after that, the notice is informational only.
 
 ## 🧠 How it works
 
@@ -140,7 +136,7 @@ The plugin uses Paper's `PlayerJumpEvent`, so it only loads on **Paper 1.21+** (
 mvn clean package
 ```
 
-The jar is written to `target/BhopPlugin-1.2.0.jar`. Requires JDK 21 and Maven.
+The jar is written to `target/BhopPlugin-1.3.0.jar`. Requires JDK 21 and Maven.
 
 ## ❓ FAQ
 

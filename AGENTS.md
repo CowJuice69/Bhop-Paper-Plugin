@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project
 
-**BhopPlugin** is a small, dependency-free Paper (Minecraft) plugin that rewards well-timed jumps with momentum-based horizontal speed. Repository: `https://github.com/CowJuice69/Bhop-Paper-Plugin` (owner `CowJuice69`, default branch `master`). License: MIT. Current version: `1.2.0` in `pom.xml` (tags `v1.0.0`, `v1.1.0`).
+**BhopPlugin** is a small, dependency-free Paper (Minecraft) plugin that rewards well-timed jumps with momentum-based horizontal speed. Repository: `https://github.com/CowJuice69/Bhop-Paper-Plugin` (owner `CowJuice69`, default branch `master`). License: MIT. Current version: `1.3.0` in `pom.xml` (tags `v1.0.0`, `v1.1.0`).
 
 ## Stack and layout
 
