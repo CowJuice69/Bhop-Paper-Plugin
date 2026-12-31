@@ -270,8 +270,9 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
     /** Main thread: cache the notice and log one line only when the version differs from the last logged one. */
     private void applyUpdateResult(UpdateChecker.Update latest) {
         if (!pluginEnabled || !updateCheck) return;
+        if (latest == null) return; // Up to date, or the check failed: keep a notice already found.
         availableUpdate = latest;
-        if (latest != null && !latest.tag().equals(lastLoggedUpdate)) {
+        if (!latest.tag().equals(lastLoggedUpdate)) {
             lastLoggedUpdate = latest.tag();
             getLogger().info("A new version of BhopPlugin is available: " + latest.label()
                     + " (you are running " + currentVersion + "). Release page: " + latest.url());
