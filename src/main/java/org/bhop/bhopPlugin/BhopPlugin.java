@@ -33,6 +33,9 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
     /** Skip velocity updates that would not change the player's speed noticeably. */
     private static final double SPEED_EPSILON = 1e-4;
 
+    /** Moving slower than this (blocks per move) means the player stopped, e.g. against a wall. */
+    private static final double STOPPED_DISTANCE = 0.03;
+
     private double speedBoost;
     private double maxSpeed;
     private long groundGraceMillis;
@@ -40,6 +43,7 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
 
     private final Map<UUID, Double> playerSpeed = new HashMap<>();
     private final Map<UUID, Long> groundTime = new HashMap<>();
+    private final Map<UUID, Double> lastMoveDistance = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -53,6 +57,7 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
     public void onDisable() {
         playerSpeed.clear();
         groundTime.clear();
+        lastMoveDistance.clear();
         getLogger().info("BhopPlugin disabled!");
     }
 
@@ -119,6 +124,12 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
             debug(() -> player.getName() + ": momentum reset after standing on the ground too long");
         }
 
+        // Stored momentum must not launch a player who was stopped by a wall or let go of the keys.
+        Double moved = lastMoveDistance.get(id);
+        if (moved != null && moved < STOPPED_DISTANCE) {
+            reset(id, player.getName() + ": momentum reset after stopping");
+        }
+
         // PlayerJumpEvent fires before the jump velocity is applied, so boost one tick later.
         getServer().getScheduler().runTaskLater(this, () -> applyBoost(player, id), 1L);
     }
@@ -172,6 +183,10 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
             return;
         }
 
+        double dx = event.getTo().getX() - event.getFrom().getX();
+        double dz = event.getTo().getZ() - event.getFrom().getZ();
+        lastMoveDistance.put(id, Math.sqrt(dx * dx + dz * dz));
+
         if (player.isOnGround()) {
             long now = nowMillis();
             long groundedSince = groundTime.computeIfAbsent(id, key -> now);
@@ -188,6 +203,7 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         playerSpeed.remove(id);
         groundTime.remove(id);
+        lastMoveDistance.remove(id);
     }
 
     private static boolean isBoostBlocked(Player player) {
@@ -205,6 +221,7 @@ public final class BhopPlugin extends JavaPlugin implements Listener {
     private void reset(UUID id, String debugReason) {
         boolean hadMomentum = playerSpeed.remove(id) != null;
         groundTime.remove(id);
+        lastMoveDistance.remove(id);
         if (hadMomentum) {
             debug(() -> debugReason);
         }
